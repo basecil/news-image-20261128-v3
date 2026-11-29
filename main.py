@@ -8,6 +8,7 @@ identical output. Standard library only: no network, no clock, no
 randomness.
 """
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -38,6 +39,8 @@ def load_image():
         if max(wide, tall) > MAX_SIDE:
             die("image is %dx%d, over the %dpx side limit"
                 % (wide, tall, MAX_SIDE))
+        if blob[-12:] != b"\x00\x00\x00\x00IEND\xae\x42\x60\x82":
+            die("PNG is missing its IEND chunk (truncated file)")
     elif blob[:3] != JPEG_MAGIC:
         die("bundled image is neither a whole PNG nor a JPEG")
     if len(blob) > MAX_BYTES:
@@ -53,7 +56,8 @@ def run():
     target.write_bytes(blob)
     if target.read_bytes() != blob:
         die("output did not match the bundled image")
-    print("entry written: %s (%d bytes)" % (target, len(blob)))
+    print("entry written: %s (%d bytes, sha256 %s)"
+          % (target, len(blob), hashlib.sha256(blob).hexdigest()))
     return 0
 
 
